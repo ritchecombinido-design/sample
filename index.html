@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>SF2 ExcelJS Test</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/exceljs/dist/exceljs.min.js"></script>
+
+  <style>
+    body {
+      font-family: Arial;
+      padding: 20px;
+    }
+
+    input {
+      margin: 5px;
+      padding: 6px;
+      width: 250px;
+      display: block;
+    }
+
+    button {
+      padding: 10px 15px;
+      margin-top: 10px;
+      cursor: pointer;
+    }
+
+    .box {
+      border: 1px solid #ccc;
+      padding: 10px;
+      width: 300px;
+    }
+  </style>
+</head>
+
+<body>
+
+<h2>SF2 ExcelJS Template Test</h2>
+
+<div class="box">
+
+  <h3>Header Inputs</h3>
+
+  <input id="schoolId" placeholder="School ID" value="123456">
+  <input id="schoolYear" placeholder="School Year" value="2025-2026">
+  <input id="month" placeholder="Month" value="January">
+  <input id="school" placeholder="School Name" value="Test School">
+  <input id="grade" placeholder="Grade Level" value="7">
+  <input id="section" placeholder="Section" value="A">
+
+</div>
+
+<br>
+
+<button onclick="exportSF2()">Export SF2 XLSX</button>
+
+<script>
+
+async function exportSF2() {
+
+  const workbook = new ExcelJS.Workbook();
+
+  // ─────────────────────────────
+  // LOAD TEMPLATE
+  // ─────────────────────────────
+  const res = await fetch("sf2_template.xlsx");
+  const buffer = await res.arrayBuffer();
+
+  await workbook.xlsx.load(buffer);
+
+  const ws = workbook.getWorksheet(1);
+
+  const set = (cell, val) => {
+    ws.getCell(cell).value = val;
+  };
+
+  // ─────────────────────────────
+  // TEST HEADER MAPPING
+  // ─────────────────────────────
+  set("F3", document.getElementById("schoolId").value);
+  set("M3", document.getElementById("schoolYear").value);
+  set("AA3", document.getElementById("month").value);
+  set("F4", document.getElementById("school").value);
+  set("AA4", document.getElementById("grade").value);
+  set("AM4", document.getElementById("section").value);
+
+  // ─────────────────────────────
+  // TEST LEARNERS (SAMPLE ONLY)
+  // ─────────────────────────────
+  const males = [
+    { name: "Juan Dela Cruz" },
+    { name: "Pedro Santos" },
+    { name: "Mark Reyes" }
+  ];
+
+  const females = [
+    { name: "Maria Clara" },
+    { name: "Ana Lopez" }
+  ];
+
+  // Male start row 8
+  males.forEach((m, i) => {
+    const row = 8 + i;
+    set(`C${row}`, m.name);
+    set(`AM${row}`, 1);
+    set(`AO${row}`, 2);
+  });
+
+  // Female start row 109
+  females.forEach((f, i) => {
+    const row = 109 + i;
+    set(`C${row}`, f.name);
+    set(`AM${row}`, 1);
+    set(`AO${row}`, 2);
+  });
+
+  // ─────────────────────────────
+  // EXPORT
+  // ─────────────────────────────
+  const out = await workbook.xlsx.writeBuffer();
+
+  const blob = new Blob([out], {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  });
+
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "SF2_TEST_OUTPUT.xlsx";
+  a.click();
+
+  URL.revokeObjectURL(url);
+
+  alert("Export done!");
+}
+
+</script>
+
+</body>
+</html>
